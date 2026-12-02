@@ -18,7 +18,7 @@ export function ProgrammeRules({ stampTerms, rewardTerms, migrationUntil }: { st
       {stampTerms && <p>{stampTerms}</p>}
       {rewardTerms && <p>{rewardTerms}</p>}
       <p>Claim each reward once when you reach its stamp milestone. Collecting continues to 12 stamps, then a new card starts.</p>
-      {migrationUntil && <p>Physical stamp cards will be fully phased out by {phaseOutDate(migrationUntil)}. Show your physical card to staff before this date to transfer eligible stamps.</p>}
+      {migrationUntil && <p>Physical stamp cards will be fully phased out by {phaseOutDate(migrationUntil)}. Show your physical card to staff by this date to transfer eligible stamps.</p>}
     </div>
   </details>;
 }
