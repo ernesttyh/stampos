@@ -24,6 +24,7 @@ export type StampOutcome = {
   minted: number;
   bonuses: { source: "streak" | "referral"; qty: number; label: string }[];
   lifetime: number;
+  reward_titles?: string[];
 };
 
 /** Staff gives stamps for bowls bought. Applies double-stamp windows, streaks and referral bonuses. */
@@ -42,7 +43,7 @@ export async function stampCustomer(opts: {
   if (error) throw new Error(error.message);
   const result = data as StampOutcome & { referrer_id?: string; referrer_result?: { balance: number; minted: number } };
   const { added, multiplier, balance, minted, bonuses, lifetime } = result;
-  const outcome: StampOutcome = { added, multiplier, balance, minted, bonuses, lifetime };
+  const outcome: StampOutcome = { added, multiplier, balance, minted, bonuses, lifetime, reward_titles: result.reward_titles };
   // Delivery failures must not turn an already committed award into an apparent failed write.
   await broadcastToCard(customer.id, "stamp", { ...outcome }).catch(() => undefined);
   if (result.referrer_id && result.referrer_result) {
@@ -61,11 +62,13 @@ export async function stampCustomer(opts: {
 }
 
 /** Credit stamps from an old physical card (once per customer, until brand.migration_until). */
-export async function creditOldCard(opts: { brand: Brand; customer: Customer; qty: number; outletId: string | null; staffId: string }) {
+export async function creditOldCard(opts: { brand: Brand; customer: Customer; qty: number; outletId: string | null; staffId: string; claimedMilestones?: number[] }) {
   const { customer, outletId, staffId } = opts;
   if (!Number.isSafeInteger(opts.qty) || opts.qty < 1) throw new Error("Quantity must be a positive whole number");
-  const { data, error } = await supabaseAdmin().rpc("staff_issue_stamps", {
-    p_customer_id: customer.id, p_qty: opts.qty, p_outlet_id: outletId, p_staff_id: staffId, p_mode: "migration",
+  const milestoneCard = Boolean(opts.brand.reward_milestones?.length);
+  const { data, error } = await supabaseAdmin().rpc(milestoneCard ? "staff_transfer_physical_card" : "staff_issue_stamps", {
+    p_customer_id: customer.id, p_qty: opts.qty, p_outlet_id: outletId, p_staff_id: staffId,
+    ...(milestoneCard ? { p_claimed: opts.claimedMilestones ?? [] } : { p_mode: "migration" }),
   });
   if (error) throw new Error(error.message);
   const r = data as StampOutcome;
@@ -117,13 +120,15 @@ export async function getCardPayload(customerId: string): Promise<CardPayload | 
   const rw = ((rewards ?? []) as CardPayload["rewards"]).map((r) =>
     r.status === "available" && r.expires_at && new Date(r.expires_at).getTime() < now ? { ...r, status: "expired" as const } : r
   );
-  const win = await activeDoubleWindow(brand.id, null);
+  const win = brand.reward_milestones?.length ? null : await activeDoubleWindow(brand.id, null);
   return {
     brand: {
       slug: brand.slug, name: brand.name, tagline: brand.tagline, logo_url: brand.logo_url,
       primary_color: brand.primary_color, accent_color: brand.accent_color, stamps_per_reward: brand.stamps_per_reward,
       stamp_label: brand.stamp_label, reward_name: brand.reward_name, spin_enabled: brand.spin_enabled,
       referral_enabled: brand.referral_enabled, install_bonus_enabled: brand.install_bonus_enabled, tiers: brand.tiers,
+      reward_milestones: brand.reward_milestones, stamp_terms: brand.stamp_terms,
+      reward_terms: brand.reward_terms, migration_until: brand.migration_until,
     },
     customer: {
       id: customer.id, name: customer.name, phone: customer.phone, kind: customer.kind, stamp_balance: customer.stamp_balance,
@@ -157,7 +162,8 @@ export async function lookupForStaff(brandId: string, customerId: string) {
   const b = brand as Brand;
   const now = Date.now();
   const list = ((rewards ?? []) as Reward[]).filter((r) => !(r.expires_at && new Date(r.expires_at).getTime() < now));
-  const migrationOpen = !customer.migration_credited && (!b.migration_until || new Date(b.migration_until) >= new Date(new Date().toDateString()));
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: b.timezone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  const migrationOpen = !customer.migration_credited && (!b.migration_until || b.migration_until >= today);
   return {
     customer: {
       id: customer.id, name: customer.name, phone: customer.phone, kind: customer.kind, stamp_balance: customer.stamp_balance,
@@ -169,7 +175,10 @@ export async function lookupForStaff(brandId: string, customerId: string) {
     migrationCap: b.migration_cap,
     maxPerVisit: b.max_stamps_per_visit,
     stampsPerReward: b.stamps_per_reward,
+    rewardMilestones: b.reward_milestones,
+    stampTerms: b.stamp_terms,
+    rewardTerms: b.reward_terms,
     tier: tierFor(b.tiers, customer.lifetime_stamps).current.name,
-    activeDouble: await activeDoubleWindow(brandId, null),
+    activeDouble: b.reward_milestones?.length ? null : await activeDoubleWindow(brandId, null),
   };
 }

@@ -14,6 +14,8 @@ export default async function Print({ params }: { params: Promise<{ brand: strin
       stampsPerReward={brand.stamps_per_reward}
       rewardName={brand.reward_name}
       stampLabel={brand.stamp_label}
+      milestones={brand.reward_milestones}
+      migrationUntil={brand.migration_until}
     />
   );
 }

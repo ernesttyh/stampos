@@ -1,3 +1,4 @@
+import { nearRewardBalances, nextMilestone, rewardDistance } from "./programme";
 import { supabaseAdmin } from "./supabase/admin";
 import { notifyCustomer, recentlyNotified, type Nudge } from "./notify";
 import type { Brand, Campaign, Customer, DoubleStampWindow } from "./types";
@@ -21,7 +22,7 @@ export async function segmentCustomers(brand: Brand, segment: Campaign["segment"
   const db = supabaseAdmin(); const all: Customer[] = []; let cursor: string | undefined;
   for (;;) {
     let q = db.from("customers").select("*").eq("brand_id", brand.id).eq("marketing_consent", true);
-    if (segment === "near_reward") q = q.gte("stamp_balance", brand.stamps_per_reward - 2);
+    if (segment === "near_reward") q = q.in("stamp_balance", nearRewardBalances(brand.reward_milestones, brand.stamps_per_reward));
     if (segment === "lapsed_14" || segment === "lapsed_30") q = q.lt("last_visit_at", new Date(Date.now() - (segment === "lapsed_14" ? 14 : 30) * 86400000).toISOString());
     if (segment === "influencers") q = q.eq("kind", "influencer");
     if (segment === "push_only") q = q.not("push_subscription", "is", null);
@@ -110,16 +111,17 @@ async function selectNudge(c: Customer, b: Brand, now: number): Promise<Candidat
     return { trigger: "birthday", cooldown: 1, key: `birthday:${c.id}:${day.slice(0, 4)}`,
       nudge: { title: `Happy birthday, ${c.name.split(" ")[0]}!`, body: `A birthday ${b.reward_name.toLowerCase()} is on your card. Valid 30 days.`, urlPath: "/rewards", tag: "birthday" } };
   }
-  const away = b.stamps_per_reward - c.stamp_balance;
+  const away = rewardDistance(b.reward_milestones, c.stamp_balance, b.stamps_per_reward);
+  const nextReward = nextMilestone(b.reward_milestones, c.stamp_balance)?.title ?? b.reward_name;
   const days = c.last_visit_at ? (now - new Date(c.last_visit_at).getTime()) / 86400000 : null;
   if (away > 0 && away <= 2 && days !== null && days > 2 && days < 45 && !(await recentlyNotified(c.id, "near_reward", 10))) {
     return { trigger: "near_reward", cooldown: 10, nudge: {
-      title: `${away} ${b.stamp_label}${away === 1 ? "" : "s"} away from a ${b.reward_name.toLowerCase()}`,
+      title: `${away} stamp${away === 1 ? "" : "s"} away from ${nextReward.toLowerCase()}`,
       body: `You're so close, ${c.name.split(" ")[0]}. Your next visit does it.`, tag: "near_reward" } };
   }
   if (days !== null && days >= 14 && days <= 60 && !(await recentlyNotified(c.id, "lapsed", 21))) {
-    return { trigger: "lapsed", cooldown: 21, bonus: 1, nudge: { title: "We miss you — here's a stamp",
-      body: "A bonus stamp just landed on your card. Come by this week and put it to use.", tag: "lapsed" } };
+    return { trigger: "lapsed", cooldown: 21, bonus: b.reward_milestones?.length ? 0 : 1, nudge: { title: b.reward_milestones?.length ? "Your next reward is waiting" : "We miss you — here's a stamp",
+      body: b.reward_milestones?.length ? `Collect ${away} more stamp${away === 1 ? "" : "s"} to unlock ${nextReward.toLowerCase()}.` : "A bonus stamp just landed on your card. Come by this week and put it to use.", tag: "lapsed" } };
   }
   const exp = await db.from("rewards").select("title,expires_at").eq("brand_id", b.id).eq("customer_id", c.id).eq("status", "available")
     .gte("expires_at", new Date(now).toISOString()).lte("expires_at", new Date(now + 7 * 86400000).toISOString()).order("expires_at").limit(1);
@@ -130,7 +132,7 @@ async function selectNudge(c: Customer, b: Brand, now: number): Promise<Candidat
     .gte("starts_at", new Date(now - 3600000).toISOString()).lte("starts_at", new Date(now + 8 * 3600000).toISOString()).order("starts_at").limit(1);
   check(wins.error, "Double stamp windows");
   const w = wins.data?.[0] as DoubleStampWindow | undefined;
-  if (w) return { trigger: "double_stamp", cooldown: 0, key: `double:${w.id}:${c.id}`, nudge: {
+  if (w && !b.reward_milestones?.length) return { trigger: "double_stamp", cooldown: 0, key: `double:${w.id}:${c.id}`, nudge: {
     title: `${w.multiplier}× stamps today`, body: `${w.title}: every ${b.stamp_label} earns ${w.multiplier} stamps from ${singaporeTime(w.starts_at)} to ${singaporeTime(w.ends_at)} (SG time).`, tag: `double-${w.id}` } };
   const due = await db.from("influencer_grants").select("id,content_due_date").eq("brand_id", b.id).eq("customer_id", c.id).eq("status", "accepted")
     .gte("content_due_date", day).lte("content_due_date", singaporeDay(new Date(now + 3 * 86400000))).order("content_due_date").limit(1);

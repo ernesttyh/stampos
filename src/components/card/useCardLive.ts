@@ -6,6 +6,7 @@ export type LiveStampEvent = {
   added: number;
   balance: number;
   minted: number;
+  reward_titles?: string[];
   multiplier?: number;
   bonuses?: { source: string; qty: number; label: string }[];
 };

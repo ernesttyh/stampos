@@ -51,3 +51,20 @@ from brands b where b.slug = 'chengdu-bowl'
 -- Give a client user access to only their brand:
 -- insert into brand_members (user_id, brand_id, role)
 -- select p.id, b.id, 'owner' from profiles p, brands b where p.email = 'client@chengdubowl.sg' and b.slug = 'chengdu-bowl';
+
+
+-- The current Chengdu Bowl programme matches the physical stamp card.
+update public.brands set
+  stamps_per_reward=12, max_stamps_per_visit=12, reward_name='50% off one bowl', stamp_label='Rice Bowl or Noodle Bowl',
+  reward_milestones='[
+    {"stamps":3,"title":"10% off one bowl","label":"10% off","description":"For one Rice Bowl or Noodle Bowl"},
+    {"stamps":6,"title":"Free standard side","label":"Free side","description":"Standard side worth S$1.80"},
+    {"stamps":9,"title":"Free drink","label":"Free drink","description":"Drink worth S$1.90"},
+    {"stamps":12,"title":"50% off one bowl","label":"50% off","description":"For one Rice Bowl or Noodle Bowl"}
+  ]'::jsonb,
+  stamp_terms='Earn one stamp for each Rice Bowl or Noodle Bowl purchased. Dine-in or offline pick-up only at Ocean Financial Centre, Marina One and IOI Central Boulevard.',
+  reward_terms='Rewards cannot be combined with other promotions, vouchers or set deals. Bowl discounts apply to one bowl; the free standard side is worth S$1.80 and the free drink is worth S$1.90.',
+  migration_until='2027-02-28', migration_cap=12,
+  spin_enabled=false,streak_enabled=false,referral_enabled=false,install_bonus_enabled=false,birthday_reward_enabled=false,
+  tiers='[{"name":"Member","min":0,"perk":"Rewards at 3, 6, 9 and 12 stamps"}]'::jsonb
+where slug='chengdu-bowl';

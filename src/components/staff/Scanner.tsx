@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { StampMilestone } from "@/lib/types";
 
 type Lookup = {
   customer: { id: string; name: string; phone: string; kind: string; stamp_balance: number; lifetime_stamps: number; visits: number; last_visit_at: string | null; created_at: string };
@@ -8,11 +9,14 @@ type Lookup = {
   migrationCap: number;
   maxPerVisit: number;
   stampsPerReward: number;
+  rewardMilestones?: StampMilestone[];
+  stampTerms?: string | null;
+  rewardTerms?: string | null;
   tier: string;
   activeDouble: { title: string; multiplier: number } | null;
 };
 
-type Outcome = { added: number; multiplier: number; balance: number; minted: number; bonuses: { label: string }[] };
+type Outcome = { added: number; multiplier: number; balance: number; minted: number; reward_titles?: string[]; bonuses: { label: string }[] };
 
 export function Scanner({
   brand, staffName, outletName, role, slug,
@@ -24,6 +28,7 @@ export function Scanner({
   const [error, setError] = useState<string | null>(null);
   const [outcome, setOutcome] = useState<{ kind: "stamp"; o: Outcome } | { kind: "redeem"; title: string } | { kind: "migrate"; qty: number } | null>(null);
   const [manual, setManual] = useState("");
+  const [claimedMilestones, setClaimedMilestones] = useState<number[]>([]);
   const [cameraError, setCameraError] = useState<string | null>(null);
   // html5-qrcode throws *synchronously* (a string, not an Error) if you stop/pause/resume it in the
   // wrong state, so every call goes through these guards. 2 = SCANNING, 3 = PAUSED.
@@ -73,6 +78,7 @@ export function Scanner({
       }
       setLookup(json);
       setQty(1);
+      setClaimedMilestones([]);
       setMode("customer");
       return true;
     } catch {
@@ -197,10 +203,10 @@ export function Scanner({
 
   async function migrate(n: number) {
     if (!lookup) return;
-    if (!confirm(`Credit ${n} stamp${n > 1 ? "s" : ""} from ${lookup.customer.name}'s old card?`)) return;
+    if (!confirm(`Credit ${n} stamp${n > 1 ? "s" : ""} from ${lookup.customer.name}'s old card?${lookup.rewardMilestones?.length ? ` Marked already used: ${claimedMilestones.filter(x => x <= n).join(", ") || "none"}. Retain the paper card to prevent reuse.` : ""}`)) return;
     setBusy(true);
     setError(null);
-    const { ok, json } = await api("/api/staff/migrate", { customerId: lookup.customer.id, qty: n });
+    const { ok, json } = await api("/api/staff/migrate", { customerId: lookup.customer.id, qty: n, claimedMilestones: claimedMilestones.filter(x => x <= n) });
     setBusy(false);
     if (!ok) {
       setError(json.error || "Could not credit");
@@ -264,6 +270,7 @@ export function Scanner({
             {lookup.activeDouble && <p className="mt-2 text-xs font-semibold text-brand">{lookup.activeDouble.multiplier}× stamps active — {lookup.activeDouble.title}</p>}
           </div>
 
+          {lookup.rewardTerms && <details className="mt-4 rounded-2xl bg-cream/10 p-4 text-sm"><summary className="cursor-pointer font-bold">ⓘ Before redeeming a reward</summary><p className="mt-2">{lookup.rewardTerms}</p><p className="mt-2">Apply the exact reward to one eligible item at the POS, then tap its Redeem button here.</p></details>}
           {/* Rewards to redeem */}
           {lookup.rewards.filter((r) => r.status === "available").length > 0 && (
             <div className="mt-4 space-y-2">
@@ -281,7 +288,8 @@ export function Scanner({
 
           {/* Add stamps */}
           <div className="mt-4 rounded-3xl bg-cream/10 p-5">
-            <p className="font-display text-lg font-extrabold">How many {brand.stamp_label}s?</p>
+            <p className="font-display text-lg font-extrabold">{lookup.rewardMilestones?.length ? "How many Rice Bowls / Noodle Bowls purchased?" : `How many ${brand.stamp_label}s?`}</p>
+            {lookup.stampTerms && <p className="mt-2 text-xs text-cream/80">{lookup.stampTerms}</p>}
             <div className="mt-3 grid grid-cols-6 gap-2">
               {Array.from({ length: max }, (_, i) => i + 1).map((n) => (
                 <button key={n} onClick={() => setQty(n)} className={`rounded-xl py-3 font-display text-lg font-extrabold ${qty === n ? "bg-cream text-ink" : "bg-cream/10 text-cream"}`}>
@@ -298,9 +306,14 @@ export function Scanner({
             <details className="mt-4 rounded-2xl bg-cream/5 p-4">
               <summary className="cursor-pointer font-display font-bold">Credit stamps from an old paper card</summary>
               <p className="mt-1 text-xs text-cream/60">Once per customer, up to {lookup.migrationCap}. Check the paper card first.</p>
+              {!!lookup.rewardMilestones?.length && <div className="mt-3 space-y-2 text-sm">
+                <p>Tick every reward already used on the physical card. Only unused rewards will be available digitally. Retain the paper card after transfer.</p>
+                {lookup.rewardMilestones.map(m => <label key={m.stamps} className="flex gap-2"><input type="checkbox" checked={claimedMilestones.includes(m.stamps)} onChange={e => setClaimedMilestones(old => e.target.checked ? [...old, m.stamps] : old.filter(n => n !== m.stamps))} />{m.stamps} stamps: {m.title} already used</label>)}
+                {lookup.customer.stamp_balance > 0 && <p className="text-amber-200">This member already has digital stamps. Ask a manager to reconcile the paper card and its used rewards before adjusting the balance.</p>}
+              </div>}
               <div className="mt-3 grid grid-cols-5 gap-2">
                 {Array.from({ length: lookup.migrationCap }, (_, i) => i + 1).map((n) => (
-                  <button key={n} onClick={() => migrate(n)} disabled={busy} className="rounded-xl bg-cream/10 py-2 font-display font-bold">{n}</button>
+                  <button key={n} onClick={() => migrate(n)} disabled={busy || Boolean(lookup.rewardMilestones?.length && lookup.customer.stamp_balance > 0)} className="rounded-xl bg-cream/10 py-2 font-display font-bold">{n}</button>
                 ))}
               </div>
             </details>
@@ -318,7 +331,7 @@ export function Scanner({
                 <p className="font-display text-7xl font-extrabold text-[var(--accent)]">+{outcome.o.added}</p>
                 <p className="mt-2 font-display text-2xl font-extrabold">{outcome.o.multiplier > 1 ? `${outcome.o.multiplier}× day — ` : ""}Stamped</p>
                 <p className="mt-1 text-cream/70">{lookup?.customer.name} now has {outcome.o.balance} of {lookup?.stampsPerReward}</p>
-                {outcome.o.minted > 0 && <p className="mt-3 rounded-2xl bg-[var(--accent)] px-4 py-2 font-display font-bold text-ink">Card complete — tell them a reward is ready!</p>}
+                {outcome.o.minted > 0 && <p className="mt-3 rounded-2xl bg-[var(--accent)] px-4 py-2 font-display font-bold text-ink">{lookup?.rewardMilestones?.length ? `Reward unlocked: ${outcome.o.reward_titles?.join(" · ") || "check available rewards"}` : "Card complete — tell them a reward is ready!"}</p>}
                 {outcome.o.bonuses.map((b) => (
                   <p key={b.label} className="mt-2 text-sm text-cream/80">+1 {b.label}</p>
                 ))}

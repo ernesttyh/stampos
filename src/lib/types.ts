@@ -1,4 +1,5 @@
 export type Tier = { name: string; min: number; perk?: string };
+export type StampMilestone = { stamps: number; title: string; label: string; description: string };
 
 export type Brand = {
   id: string;
@@ -11,6 +12,9 @@ export type Brand = {
   stamps_per_reward: number;
   stamp_label: string;
   reward_name: string;
+  reward_milestones?: StampMilestone[];
+  stamp_terms?: string | null;
+  reward_terms?: string | null;
   reward_valid_days: number;
   max_stamps_per_visit: number;
   migration_until: string | null;
@@ -191,6 +195,7 @@ export type CardPayload = {
     Brand,
     | "slug" | "name" | "tagline" | "logo_url" | "primary_color" | "accent_color" | "stamps_per_reward"
     | "stamp_label" | "reward_name" | "spin_enabled" | "referral_enabled" | "install_bonus_enabled" | "tiers"
+    | "reward_milestones" | "stamp_terms" | "reward_terms" | "migration_until"
   >;
   customer: Pick<
     Customer,
