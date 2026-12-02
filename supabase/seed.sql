@@ -55,6 +55,7 @@ from brands b where b.slug = 'chengdu-bowl'
 
 -- The current Chengdu Bowl programme matches the physical stamp card.
 update public.brands set
+  primary_color='#F34800', accent_color='#F7F2E7', logo_url='/branding/chengdu-bowl/logo-orange.svg',
   stamps_per_reward=12, max_stamps_per_visit=12, reward_name='50% off one bowl', stamp_label='Rice Bowl or Noodle Bowl',
   reward_milestones='[
     {"stamps":3,"title":"10% off one bowl","label":"10% off","description":"For one Rice Bowl or Noodle Bowl"},

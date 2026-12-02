@@ -63,6 +63,64 @@ body { @apply bg-cream text-ink font-sans antialiased; }
 .adm-btn-brand { @apply adm-btn bg-ink text-white hover:bg-black; }
 .adm-btn-ghost { @apply adm-btn border border-ink/15 bg-white hover:bg-cream; }
 
+/* Chengdu Bowl: supplied wordmark + orange, cream and near-black brand system.
+   Scoped to this tenant so the other stamp programmes retain their own design. */
+.cdb-theme {
+  --cdb-orange: #f34800;
+  --cdb-cream: #f7f2e7;
+  --cdb-ink: #161615;
+  --cdb-muted: #615b52;
+  color: var(--cdb-ink);
+  background: var(--cdb-cream);
+}
+.cdb-wordmark { display: block; min-width: 0; height: auto; object-fit: contain; flex-shrink: 1; }
+.cdb-eyebrow { font-size: 11px; line-height: 1.4; font-weight: 800; letter-spacing: .12em; color: var(--cdb-ink); }
+.cdb-customer { background: var(--cdb-cream); color: var(--cdb-ink); }
+.cdb-card-masthead, .cdb-join-hero { background: var(--cdb-orange); border-radius: 0 0 28px 28px; padding: 26px 24px; }
+.cdb-card-masthead { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+.cdb-card-masthead .cdb-eyebrow { text-align: right; }
+.cdb-join-hero { padding-top: 32px; padding-bottom: 30px; }
+.cdb-join-hero h1 { color: var(--cdb-ink); }
+.cdb-intro { color: var(--cdb-muted); }
+.cdb-intro strong { color: var(--cdb-ink); }
+.cdb-theme .card-paper { background: #fffcf5; border: 1px solid #e1d7c7; box-shadow: none; }
+.cdb-theme .text-brand { color: #b93400; }
+.cdb-theme .bg-ink { background-color: var(--cdb-ink); }
+.cdb-customer .text-white { color: var(--cdb-ink); }
+.cdb-customer [class*="text-white/"] { color: var(--cdb-muted); }
+.cdb-customer .bg-ink.text-white { color: var(--cdb-cream); }
+.cdb-customer .bg-white\/10, .cdb-customer .bg-white\/15, .cdb-customer .bg-white\/20 {
+  background: #eee6d8;
+  border: 1px solid #dfd4c2;
+}
+.cdb-customer .bg-white\/70 { background: #fffcf5; border: 1px solid #e1d7c7; }
+.cdb-customer [class*="text-ink/5"], .cdb-customer [class*="text-ink/6"] { color: var(--cdb-muted); }
+.cdb-theme .stamp-cell { background: #f4ecdd; border: 2px dashed #bbae99; }
+.cdb-theme .stamp-cell.filled { background: #ffe4d2; border: 2px solid var(--cdb-orange); }
+.cdb-theme .stamp-cell svg path:last-child { stroke: var(--cdb-ink); }
+.cdb-theme .stamp-cell .text-ink\/25 { color: #706455; }
+.cdb-customer nav button { border-radius: 12px; border: 1px solid #d6c7b2; }
+.cdb-customer nav button.bg-white { background: var(--cdb-ink); color: var(--cdb-cream); border-color: var(--cdb-ink); }
+.cdb-theme .btn-brand, .cdb-theme .btn-dark {
+  background: var(--cdb-ink); color: var(--cdb-cream); border: 1px solid var(--cdb-ink); border-radius: 14px; font-weight: 800;
+}
+.cdb-theme .btn-brand:hover, .cdb-theme .btn-dark:hover { background: #39332c; }
+.cdb-theme .btn-ghost { border-radius: 14px; background: #fffcf5; color: var(--cdb-ink); border-color: #b7a78e; }
+.cdb-theme .input, .cdb-theme .adm-input { border-radius: 12px; }
+.cdb-theme button:focus-visible, .cdb-theme a:focus-visible, .cdb-theme summary:focus-visible {
+  outline: 3px solid var(--cdb-orange); outline-offset: 3px;
+}
+.cdb-customer .bg-brand\/95 { background: rgb(247 242 231 / .97); border-top: 1px solid #dfd4c2; }
+.cdb-customer .bg-brand.text-white { color: var(--cdb-ink); }
+.cdb-customer .bg-ink .text-white { color: var(--cdb-cream); }
+.cdb-join form { margin-top: 20px; }
+.cdb-join .verification-send { width: 100%; background: var(--cdb-ink); color: var(--cdb-cream); border-color: var(--cdb-ink); }
+.cdb-join .verification-resend { padding: 6px 0; border: 0; background: transparent; color: #b93400; text-decoration: underline; }
+.cdb-staff { background: var(--cdb-ink); color: var(--cdb-cream); }
+.cdb-staff .btn-brand { background: var(--cdb-orange); color: var(--cdb-ink); border-color: var(--cdb-orange); }
+.cdb-staff .btn-brand:hover { background: #ff6b30; }
+.cdb-staff .text-brand { color: var(--cdb-orange); }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }

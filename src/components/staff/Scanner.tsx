@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { StampMilestone } from "@/lib/types";
+import { BrandWordmark } from "@/components/BrandWordmark";
 
 type Lookup = {
   customer: { id: string; name: string; phone: string; kind: string; stamp_balance: number; lifetime_stamps: number; visits: number; last_visit_at: string | null; created_at: string };
@@ -227,10 +228,10 @@ export function Scanner({
   const max = lookup?.maxPerVisit ?? brand.max_stamps_per_visit;
 
   return (
-    <main className="min-h-screen bg-ink text-cream">
+    <main className={`min-h-screen bg-ink text-cream ${slug === "chengdu-bowl" ? "cdb-staff" : ""}`}>
       <header className="flex items-center justify-between px-5 pt-5">
         <div>
-          <p className="font-display text-lg font-extrabold">{brand.name}</p>
+          {slug === "chengdu-bowl" ? <BrandWordmark tone="cream" className="mb-3 w-36" /> : <p className="font-display text-lg font-extrabold">{brand.name}</p>}
           <p className="text-xs text-cream/60">{outletName} · {staffName}{role === "manager" ? " (manager)" : ""}</p>
         </div>
         <a href={`/api/staff/logout?brand=${slug}`} className="text-xs text-cream/50 underline">Sign out</a>

@@ -10,6 +10,7 @@ import { PushToggle } from "./PushToggle";
 import { InstallPrompt } from "./InstallPrompt";
 import { MilestoneRewards, ProgrammeRules } from "./ProgrammeRules";
 import { nextMilestone } from "@/lib/programme";
+import { BrandWordmark } from "@/components/BrandWordmark";
 
 type Tab = "card" | "rewards" | "perks";
 
@@ -25,6 +26,7 @@ export function Card({ initial, initialTab }: { initial: CardPayload; initialTab
   const [telegramBusy, setTelegramBusy] = useState(false);
   const balanceRef = useRef(initial.customer.stamp_balance);
   const total = data.brand.stamps_per_reward;
+  const chengdu = data.brand.slug === "chengdu-bowl";
 
   const refresh = useCallback(async () => {
     try {
@@ -117,7 +119,7 @@ export function Card({ initial, initialTab }: { initial: CardPayload; initialTab
   const remaining = (next?.stamps ?? total) - filled;
 
   return (
-    <main className="min-h-screen bg-brand pb-28">
+    <main className={`min-h-screen bg-brand pb-28 ${chengdu ? "cdb-customer" : ""}`}>
       {confetti && <Confetti />}
       {showSpin && (
         <SpinWheel
@@ -147,10 +149,14 @@ export function Card({ initial, initialTab }: { initial: CardPayload; initialTab
       )}
 
       {/* Header */}
+      {chengdu && <div className="cdb-card-masthead mx-auto max-w-md">
+        <BrandWordmark tone="cream" className="w-44" />
+        <span className="cdb-eyebrow">THE<br />E-STAMP CARD</span>
+      </div>}
       <header className="mx-auto max-w-md px-5 pt-8 text-white">
         <div className="flex items-start justify-between">
           <div>
-            <p className="font-display text-sm font-semibold uppercase tracking-wide text-white/70">{data.brand.name}</p>
+            {!chengdu && <p className="font-display text-sm font-semibold uppercase tracking-wide text-white/70">{data.brand.name}</p>}
             <h1 className="mt-1 font-display text-3xl font-extrabold leading-tight">Hi {firstName}</h1>
           </div>
           <div className="rounded-full bg-white/15 px-3 py-1.5 text-xs font-semibold backdrop-blur">

@@ -58,13 +58,13 @@ export function InstallPrompt({ installed, bonusEnabled, onInstalled }: { instal
             <>
               <li>Tap the <span className="font-semibold">Share</span> button at the bottom of Safari.</li>
               <li>Choose <span className="font-semibold">Add to Home Screen</span>.</li>
-              <li>Open the card from your home screen — your bonus stamp lands automatically.</li>
+              <li>{bonusEnabled ? "Open the card from your home screen — your bonus stamp lands automatically." : "Open the card from your home screen for quick access next time."}</li>
             </>
           ) : (
             <>
               <li>Open your browser menu (⋮).</li>
               <li>Choose <span className="font-semibold">Add to Home screen</span> / <span className="font-semibold">Install app</span>.</li>
-              <li>Open the card from your home screen — your bonus stamp lands automatically.</li>
+              <li>{bonusEnabled ? "Open the card from your home screen — your bonus stamp lands automatically." : "Open the card from your home screen for quick access next time."}</li>
             </>
           )}
         </ol>
