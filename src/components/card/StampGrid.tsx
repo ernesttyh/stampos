@@ -1,4 +1,5 @@
 "use client";
+import type { StampMilestone } from "@/lib/types";
 
 /** Bowl-with-steam stamp icon used in filled cells (brand colours via CSS vars) */
 export function StampIcon({ className = "", style }: { className?: string; style?: React.CSSProperties }) {
@@ -11,22 +12,24 @@ export function StampIcon({ className = "", style }: { className?: string; style
   );
 }
 
-export function StampGrid({ total, filled, animateFrom }: { total: number; filled: number; animateFrom: number | null }) {
-  const cols = total <= 8 ? 4 : 5;
+export function StampGrid({ total, filled, animateFrom, milestones }: { total: number; filled: number; animateFrom: number | null; milestones?: StampMilestone[] }) {
+  const cols = milestones?.length ? 3 : total <= 8 ? 4 : 5;
   return (
     <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
       {Array.from({ length: total }).map((_, i) => {
         const isFilled = i < filled;
+        const milestone = milestones?.find((m) => m.stamps === i + 1);
         const animate = animateFrom !== null && i >= animateFrom && isFilled;
         const delay = animate ? `${(i - (animateFrom ?? 0)) * 160}ms` : undefined;
         return (
-          <div key={i} className={`stamp-cell ${isFilled ? "filled" : ""}`}>
+          <div key={i} className={`stamp-cell ${isFilled ? "filled" : ""} ${milestone ? "ring-2 ring-brand/40" : ""}`} aria-label={`Stamp ${i + 1}${isFilled ? ", collected" : ""}${milestone ? `: ${milestone.title}` : ""}`}>
             {isFilled ? (
               <StampIcon className={`h-[72%] w-[72%] ${animate ? "animate-drop" : ""}`} style={delay ? { animationDelay: delay } : undefined} />
             ) : (
               <span className="font-display text-sm font-semibold text-ink/25">{i + 1}</span>
             )}
             {animate && <span className="absolute inset-0 rounded-full bg-brand/20 animate-pop" style={{ animationDelay: delay }} />}
+            {milestone && <span className="absolute -bottom-1 rounded-full bg-ink px-2 py-0.5 text-[10px] font-bold text-white">{milestone.label}</span>}
           </div>
         );
       })}

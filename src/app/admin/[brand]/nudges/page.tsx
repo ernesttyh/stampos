@@ -30,7 +30,7 @@ export default async function Nudges({ params }: { params: Promise<{ brand: stri
           <p className="font-display font-bold">Automatic nudges — last 30 days</p>
           <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
             {[
-              ["near_reward", "Close to a reward"], ["lapsed", "We miss you (+1 stamp)"], ["expiring", "Reward expiring"],
+              ["near_reward", "Close to a reward"], ["lapsed", brand.reward_milestones?.length ? "We miss you" : "We miss you (+1 stamp)"], ["expiring", "Reward expiring"],
               ["birthday", "Birthday reward"], ["double_stamp", "Double-stamp announcement"], ["influencer_unlock", "Creator unlock"],
             ].map(([k, label]) => (
               <div key={k} className="rounded-xl bg-cream px-3 py-2">

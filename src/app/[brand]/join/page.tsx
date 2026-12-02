@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { getBrandBySlug } from "@/lib/brand";
 import { getCustomerSession } from "@/lib/session";
 import { JoinForm } from "@/components/card/JoinForm";
+import { MilestoneRewards, ProgrammeRules } from "@/components/card/ProgrammeRules";
 
 export const dynamic = "force-dynamic";
 
@@ -26,9 +27,13 @@ export default async function JoinPage({
           Your stamp card,<br />now on your phone.
         </h1>
         <p className="mt-3 text-white/80">
-          1 stamp per {brand.stamp_label}. {brand.stamps_per_reward} stamps = {brand.reward_name.toLowerCase()}.
-          {ref ? " A friend sent you — you both get a bonus stamp on your first visit." : " Takes 20 seconds, no app to download."}
+          {brand.reward_milestones?.length ? "1 stamp per Rice Bowl or Noodle Bowl purchased. Rewards at 3, 6, 9 and 12 stamps." : `1 stamp per ${brand.stamp_label}. ${brand.stamps_per_reward} stamps = ${brand.reward_name.toLowerCase()}.`}
+          {ref && brand.referral_enabled ? " A friend sent you — you both get a bonus stamp on your first visit." : " No app to download."}
         </p>
+        {!!brand.reward_milestones?.length && <>
+          <div className="mt-5 rounded-3xl bg-white p-3 text-ink"><MilestoneRewards milestones={brand.reward_milestones} /></div>
+          <ProgrammeRules stampTerms={brand.stamp_terms} rewardTerms={brand.reward_terms} migrationUntil={brand.migration_until} />
+        </>}
         <JoinForm
           slug={brand.slug}
           brandName={brand.name}

@@ -1,6 +1,7 @@
 import { requireBrand } from "@/lib/admin-auth";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { updateBrand, addOutlet, toggleOutlet, addStaff, removeStaff } from "@/app/admin/actions";
+import { MilestoneRewards } from "@/components/card/ProgrammeRules";
 import type { Outlet, Staff } from "@/lib/types";
 
 export default async function Settings({ params }: { params: Promise<{ brand: string }> }) {
@@ -22,21 +23,22 @@ export default async function Settings({ params }: { params: Promise<{ brand: st
 
       <form action={updateBrand.bind(null, slug)} className="adm-card mt-6 grid gap-3 md:grid-cols-2">
         <p className="font-display text-lg font-bold md:col-span-2">Programme</p>
+        {!!brand.reward_milestones?.length && <div className="md:col-span-2"><p className="mb-3 text-sm">This programme follows the physical 12-stamp card. Milestone rewards have no added expiry. Existing creator and reward history is retained.</p><MilestoneRewards milestones={brand.reward_milestones} /></div>}
         <div><label className="label">Brand name</label><input name="name" defaultValue={brand.name} className="adm-input" /></div>
         <div><label className="label">Tagline</label><input name="tagline" defaultValue={brand.tagline ?? ""} className="adm-input" /></div>
         <div><label className="label">Primary colour</label><input name="primary_color" type="color" defaultValue={brand.primary_color} className="adm-input h-10" /></div>
         <div><label className="label">Accent colour</label><input name="accent_color" type="color" defaultValue={brand.accent_color} className="adm-input h-10" /></div>
-        <div><label className="label">Stamps per reward</label><input name="stamps_per_reward" type="number" min={3} max={30} defaultValue={brand.stamps_per_reward} className="adm-input" /></div>
-        <div><label className="label">Reward name</label><input name="reward_name" defaultValue={brand.reward_name} className="adm-input" /></div>
+        <div><label className="label">Stamps per reward</label><input name="stamps_per_reward" readOnly={Boolean(brand.reward_milestones?.length)} type="number" min={3} max={30} defaultValue={brand.stamps_per_reward} className="adm-input" /></div>
+        <div><label className="label">Reward name</label><input name="reward_name" readOnly={Boolean(brand.reward_milestones?.length)} defaultValue={brand.reward_name} className="adm-input" /></div>
         <div><label className="label">1 stamp per …</label><input name="stamp_label" defaultValue={brand.stamp_label} className="adm-input" /></div>
-        <div><label className="label">Reward valid (days)</label><input name="reward_valid_days" type="number" min={7} max={365} defaultValue={brand.reward_valid_days} className="adm-input" /></div>
+        <div><label className="label">{brand.reward_milestones?.length ? "Other / manual rewards valid (days)" : "Reward valid (days)"}</label><input name="reward_valid_days" type="number" min={7} max={365} defaultValue={brand.reward_valid_days} className="adm-input" /></div>
         <div><label className="label">Max stamps per visit</label><input name="max_stamps_per_visit" type="number" min={1} max={12} defaultValue={brand.max_stamps_per_visit} className="adm-input" /></div>
         <div><label className="label">Old paper cards accepted until</label><input name="migration_until" type="date" defaultValue={brand.migration_until ?? ""} className="adm-input" /></div>
         <div><label className="label">Max stamps credited from a paper card</label><input name="migration_cap" type="number" min={1} max={30} defaultValue={brand.migration_cap} className="adm-input" /></div>
         <div><label className="label">Lucky spin: 1 in N wins</label><input name="spin_double_odds" type="number" min={2} max={20} defaultValue={brand.spin_double_odds} className="adm-input" /></div>
         <div className="grid grid-cols-2 gap-2 md:col-span-2">
           {[["spin_enabled", "Lucky spin after each stamp", brand.spin_enabled], ["streak_enabled", "Streak bonus (back within 2 weeks)", brand.streak_enabled], ["referral_enabled", "Bring-a-friend bonus", brand.referral_enabled], ["install_bonus_enabled", "Bonus stamp for saving to home screen", brand.install_bonus_enabled], ["birthday_reward_enabled", "Birthday reward", brand.birthday_reward_enabled]].map(([k, label, on]) => (
-            <label key={String(k)} className="flex items-center gap-2 text-sm"><input type="checkbox" name={String(k)} defaultChecked={Boolean(on)} /> {label}</label>
+            <label key={String(k)} className="flex items-center gap-2 text-sm"><input type="checkbox" disabled={Boolean(brand.reward_milestones?.length)} name={String(k)} defaultChecked={Boolean(on)} /> {label}</label>
           ))}
         </div>
         <div className="md:col-span-2"><label className="label">Levels (JSON: name, min lifetime stamps, perk)</label><textarea name="tiers" rows={5} defaultValue={JSON.stringify(brand.tiers, null, 2)} className="adm-input font-mono text-xs" /></div>

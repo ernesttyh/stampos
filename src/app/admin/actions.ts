@@ -58,12 +58,12 @@ export async function updateBrand(slug: string, fd: FormData) {
   const result = await supabaseAdmin().from("brands").update({
     name: requiredText(fd.get("name"), "Brand name"), tagline: str(fd, "tagline") || null,
     primary_color: hexColor(str(fd, "primary_color")), accent_color: hexColor(str(fd, "accent_color")),
-    stamps_per_reward: num(fd, "stamps_per_reward", brand.stamps_per_reward, 3, 30),
-    stamp_label: requiredText(fd.get("stamp_label"), "Stamp label"), reward_name: requiredText(fd.get("reward_name"), "Reward name"),
+    stamps_per_reward: brand.reward_milestones?.length ? brand.stamps_per_reward : num(fd, "stamps_per_reward", brand.stamps_per_reward, 3, 30),
+    stamp_label: requiredText(fd.get("stamp_label"), "Stamp label"), reward_name: brand.reward_milestones?.length ? brand.reward_name : requiredText(fd.get("reward_name"), "Reward name"),
     reward_valid_days: num(fd, "reward_valid_days", brand.reward_valid_days, 7, 365), max_stamps_per_visit: num(fd, "max_stamps_per_visit", brand.max_stamps_per_visit, 1, 12),
     migration_until: str(fd, "migration_until") || null, migration_cap: num(fd, "migration_cap", brand.migration_cap, 1, 30),
-    spin_enabled: bool(fd, "spin_enabled"), spin_double_odds: num(fd, "spin_double_odds", brand.spin_double_odds, 2, 20),
-    streak_enabled: bool(fd, "streak_enabled"), referral_enabled: bool(fd, "referral_enabled"), install_bonus_enabled: bool(fd, "install_bonus_enabled"), birthday_reward_enabled: bool(fd, "birthday_reward_enabled"),
+    spin_enabled: !brand.reward_milestones?.length && bool(fd, "spin_enabled"), spin_double_odds: num(fd, "spin_double_odds", brand.spin_double_odds, 2, 20),
+    streak_enabled: !brand.reward_milestones?.length && bool(fd, "streak_enabled"), referral_enabled: !brand.reward_milestones?.length && bool(fd, "referral_enabled"), install_bonus_enabled: !brand.reward_milestones?.length && bool(fd, "install_bonus_enabled"), birthday_reward_enabled: !brand.reward_milestones?.length && bool(fd, "birthday_reward_enabled"),
     ugc_agreement: str(fd, "ugc_agreement") || null, pdpa_text: str(fd, "pdpa_text") || null, tiers,
   }).eq("id", brand.id).select("id").single();
   checked(result, "save settings");

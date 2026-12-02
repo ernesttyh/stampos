@@ -8,6 +8,8 @@ import { QrBadge } from "./QrBadge";
 import { SpinWheel } from "./SpinWheel";
 import { PushToggle } from "./PushToggle";
 import { InstallPrompt } from "./InstallPrompt";
+import { MilestoneRewards, ProgrammeRules } from "./ProgrammeRules";
+import { nextMilestone } from "@/lib/programme";
 
 type Tab = "card" | "rewards" | "perks";
 
@@ -54,7 +56,17 @@ export function Card({ initial, initialTab }: { initial: CardPayload; initialTab
   const handleStamp = useCallback(
     (e: LiveStampEvent) => {
       const prev = balanceRef.current;
-      if (e.minted > 0) {
+      if (e.minted > 0 && data.brand.reward_milestones?.length) {
+        const complete = prev + e.added >= total;
+        setAnimateFrom(prev);
+        setFilled(complete ? total : e.balance);
+        setConfetti(true);
+        showToast(`Reward unlocked: ${e.reward_titles?.join(" · ") || "check your Rewards tab"}`, 4500);
+        setTimeout(() => {
+          setAnimateFrom(null); setFilled(e.balance); balanceRef.current = e.balance;
+          setConfetti(false); refresh();
+        }, 1800);
+      } else if (e.minted > 0) {
         // Fill the card completely, celebrate, then roll over to the new balance
         setAnimateFrom(prev);
         setFilled(total);
@@ -77,7 +89,7 @@ export function Card({ initial, initialTab }: { initial: CardPayload; initialTab
       }
       setTab("card");
     },
-    [data.brand.reward_name, refresh, showToast, total]
+    [data.brand.reward_name, data.brand.reward_milestones, refresh, showToast, total]
   );
 
   useCardLive(data.customer.id, {
@@ -101,7 +113,8 @@ export function Card({ initial, initialTab }: { initial: CardPayload; initialTab
   const locked = data.rewards.filter((r) => r.status === "locked");
   const past = data.rewards.filter((r) => r.status === "redeemed" || r.status === "expired");
   const firstName = data.customer.name.split(" ")[0];
-  const remaining = total - filled;
+  const next = nextMilestone(data.brand.reward_milestones, filled);
+  const remaining = (next?.stamps ?? total) - filled;
 
   return (
     <main className="min-h-screen bg-brand pb-28">
@@ -175,14 +188,17 @@ export function Card({ initial, initialTab }: { initial: CardPayload; initialTab
                   {filled} of {total}
                 </p>
                 <p className="text-sm text-ink/60">
-                  {remaining === 0 ? "Card complete!" : `${remaining} more ${remaining === 1 ? data.brand.stamp_label : data.brand.stamp_label + "s"} to a ${data.brand.reward_name.toLowerCase()}`}
+                  {remaining === 0 ? "Card complete!" : `${remaining} more to ${next?.title ?? data.brand.reward_name.toLowerCase()}`}
                 </p>
               </div>
               <div className="mt-4">
-                <StampGrid total={total} filled={filled} animateFrom={animateFrom} />
+                <StampGrid total={total} filled={filled} animateFrom={animateFrom} milestones={data.brand.reward_milestones} />
               </div>
-              <p className="mt-4 text-center text-xs text-ink/50">1 stamp per {data.brand.stamp_label}. Staff scan your QR to add stamps.</p>
+              <p className="mt-4 text-center text-xs text-ink/60">{data.brand.reward_milestones?.length ? "1 stamp per Rice Bowl or Noodle Bowl purchased." : `1 stamp per ${data.brand.stamp_label}.`} Staff scan your QR to add stamps.</p>
+              {!!data.brand.reward_milestones?.length && <div className="mt-4"><MilestoneRewards milestones={data.brand.reward_milestones} /></div>}
             </div>
+
+            {!!data.brand.reward_milestones?.length && <ProgrammeRules stampTerms={data.brand.stamp_terms} rewardTerms={data.brand.reward_terms} migrationUntil={data.brand.migration_until} />}
 
             {/* Spin */}
             {data.brand.spin_enabled && data.customer.spin_available && (
@@ -220,6 +236,7 @@ export function Card({ initial, initialTab }: { initial: CardPayload; initialTab
                 }}
               />
               <PushToggle
+                milestoneCard={Boolean(data.brand.reward_milestones?.length)}
                 enabled={Boolean(data.customer.push_enabled_at)}
                 vapidPublicKey={data.vapidPublicKey}
                 onChange={(on) => {
@@ -257,7 +274,7 @@ export function Card({ initial, initialTab }: { initial: CardPayload; initialTab
               <div className="rounded-3xl card-paper p-6 text-center">
                 <StampIcon className="mx-auto h-14 w-14" />
                 <p className="mt-3 font-display text-xl font-extrabold">Nothing to redeem yet</p>
-                <p className="mt-1 text-sm text-ink/60">Fill your card to unlock a {data.brand.reward_name.toLowerCase()}.</p>
+                <p className="mt-1 text-sm text-ink/60">{next ? `Reach ${next.stamps} stamps to unlock ${next.title.toLowerCase()}.` : `Fill your card to unlock ${data.brand.reward_name.toLowerCase()}.`}</p>
               </div>
             )}
             {available.map((r) => (
@@ -272,6 +289,7 @@ export function Card({ initial, initialTab }: { initial: CardPayload; initialTab
                   </div>
                   <span className="rounded-full bg-brand px-3 py-1 text-xs font-semibold text-white">Ready</span>
                 </div>
+                {r.type === "stamp_card" && data.brand.reward_terms && <p className="mt-2 text-xs text-ink/65">{data.brand.reward_terms}</p>}
                 <button onClick={() => setShowQr(true)} className="btn-dark mt-4 w-full">Show QR to redeem</button>
                 <p className="mt-2 text-center text-xs text-ink/40">Code {r.code}</p>
               </div>
@@ -369,9 +387,14 @@ export function Card({ initial, initialTab }: { initial: CardPayload; initialTab
         )}
       </section>
 
+      {!!data.brand.reward_milestones?.length && !showQr && <div className="fixed inset-x-0 bottom-0 z-30 bg-brand/95 px-5 pt-3 backdrop-blur" style={{ paddingBottom: "max(12px, env(safe-area-inset-bottom))" }}>
+        <button onClick={() => setShowQr(true)} className="btn-dark mx-auto block w-full max-w-md" aria-haspopup="dialog">Show my QR</button>
+      </div>}
+
       {/* Full-screen QR */}
       {showQr && (
-        <div className="fixed inset-0 z-40 flex flex-col items-center justify-center bg-white p-6" onClick={() => setShowQr(false)}>
+        <div className="fixed inset-0 z-40 flex flex-col items-center justify-center bg-white p-6" role="dialog" aria-modal="true" aria-label="My stamp card QR" onClick={() => setShowQr(false)} onKeyDown={e => { if (e.key === "Escape") setShowQr(false); }}>
+          <button autoFocus type="button" onClick={() => setShowQr(false)} className="absolute right-5 top-5 rounded-full bg-ink/10 px-4 py-2 text-ink">Close QR</button>
           <p className="font-display text-2xl font-extrabold text-ink">{data.customer.name}</p>
           <p className="mb-6 text-sm text-ink/60">Show this to staff</p>
           <QrBadge value={`SO:${data.customer.id}`} size={260} />

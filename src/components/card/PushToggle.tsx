@@ -18,7 +18,7 @@ export function isIOS() {
   return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 }
 
-export function PushToggle({ enabled, vapidPublicKey, onChange }: { enabled: boolean; vapidPublicKey: string | null; onChange: (on: boolean) => void }) {
+export function PushToggle({ enabled, vapidPublicKey, onChange, milestoneCard = false }: { enabled: boolean; vapidPublicKey: string | null; onChange: (on: boolean) => void; milestoneCard?: boolean }) {
   const [supported, setSupported] = useState<boolean | null>(null);
   const [needsInstall, setNeedsInstall] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -80,6 +80,8 @@ export function PushToggle({ enabled, vapidPublicKey, onChange }: { enabled: boo
           <p className="text-sm text-ink/60">
             {needsInstall
               ? "Save this card to your home screen first, then turn reminders on."
+              : milestoneCard
+              ? "Get a reminder when you're close to your next reward."
               : enabled
               ? "You'll hear from us when a reward is close, or when stamps are doubled."
               : "A nudge when you're close to a free one, and on double-stamp days."}

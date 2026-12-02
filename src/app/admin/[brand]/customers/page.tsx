@@ -1,3 +1,4 @@
+import { nearRewardBalances } from "@/lib/programme";
 import Link from "next/link";
 import { requireBrand } from "@/lib/admin-auth";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -19,7 +20,7 @@ export default async function Customers({ params, searchParams }: { params: Prom
   const db = supabaseAdmin();
   let query = db.from("customers").select("*").eq("brand_id", brand.id).order("last_visit_at", { ascending: false, nullsFirst: false }).limit(200);
   if (q) query = query.or(`name.ilike.%${q}%,phone.ilike.%${q.replace(/\s/g, "")}%`);
-  if (f === "near") query = query.gte("stamp_balance", brand.stamps_per_reward - 2);
+  if (f === "near") query = query.in("stamp_balance", nearRewardBalances(brand.reward_milestones, brand.stamps_per_reward));
   if (f === "lapsed") query = query.lt("last_visit_at", new Date(Date.now() - 14 * 86400000).toISOString());
   if (f === "influencer") query = query.eq("kind", "influencer");
   if (f === "reachable") query = query.or("push_subscription.not.is.null,telegram_chat_id.not.is.null");
