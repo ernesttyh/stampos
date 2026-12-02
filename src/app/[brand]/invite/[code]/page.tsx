@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { getGrantByCode } from "@/lib/customers";
 import { InviteForm } from "@/components/card/InviteForm";
+import { BrandWordmark } from "@/components/BrandWordmark";
 
 export const dynamic = "force-dynamic";
 
@@ -10,9 +11,9 @@ export default async function InvitePage({ params }: { params: Promise<{ brand: 
   if (!grant || grant.brand.slug !== slug) notFound();
   const used = grant.status !== "invited";
   return (
-    <main className="min-h-screen bg-brand text-white">
+    <main className={`min-h-screen bg-brand text-white ${slug === "chengdu-bowl" ? "cdb-customer" : ""}`}>
       <div className="mx-auto max-w-md px-5 pt-12 pb-10">
-        <p className="font-display text-sm font-semibold uppercase tracking-wide text-white/70">{grant.brand.name} × creators</p>
+        {slug === "chengdu-bowl" ? <><BrandWordmark className="mb-5 w-52" /><p className="cdb-eyebrow">CREATOR INVITATION</p></> : <p className="font-display text-sm font-semibold uppercase tracking-wide text-white/70">{grant.brand.name} × creators</p>}
         <h1 className="mt-2 font-display text-4xl font-extrabold leading-[1.05]">
           Hey {grant.handle},<br />{grant.rewards_total} free {grant.brand.stamp_label}s are waiting.
         </h1>

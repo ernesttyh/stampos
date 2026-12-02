@@ -3,6 +3,7 @@ import { getBrandBySlug } from "@/lib/brand";
 import { getCustomerSession } from "@/lib/session";
 import { JoinForm } from "@/components/card/JoinForm";
 import { MilestoneRewards, ProgrammeRules } from "@/components/card/ProgrammeRules";
+import { BrandWordmark } from "@/components/BrandWordmark";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +20,27 @@ export default async function JoinPage({
   if (!brand) notFound();
   const session = await getCustomerSession();
   if (session && session.brandSlug === slug) redirect(`/${slug}`);
+  const form = <JoinForm slug={brand.slug} brandName={brand.name} pdpaText={brand.pdpa_text} refCode={ref ?? null} birthdayEnabled={brand.birthday_reward_enabled} />;
+  if (slug === "chengdu-bowl") return (
+    <main className="cdb-customer cdb-join min-h-screen pb-10">
+      <header className="cdb-join-hero mx-auto max-w-md">
+        <div className="flex items-start justify-between gap-4">
+          <BrandWordmark tone="cream" className="w-56" />
+          <span className="cdb-eyebrow pt-2">THE<br />E-STAMP<br />CARD</span>
+        </div>
+        <h1 className="mt-6 font-display text-[44px] font-extrabold leading-[0.98] tracking-tight">More bowls.<br />More rewards.</h1>
+      </header>
+      <div className="mx-auto max-w-md px-5">
+        <p className="cdb-intro mt-6 text-sm leading-relaxed">Your stamp card, now on your phone.<br /><strong>1 stamp per Rice Bowl or Noodle Bowl purchased.</strong> No app download needed.</p>
+        {form}
+        {!!brand.reward_milestones?.length && <section className="mt-8" aria-label="Programme rewards">
+          <h2 className="mb-3 font-display text-xl font-extrabold">Your bowls. Your rewards.</h2>
+          <MilestoneRewards milestones={brand.reward_milestones} />
+          <ProgrammeRules stampTerms={brand.stamp_terms} rewardTerms={brand.reward_terms} migrationUntil={brand.migration_until} />
+        </section>}
+      </div>
+    </main>
+  );
   return (
     <main className="min-h-screen bg-brand text-white">
       <div className="mx-auto max-w-md px-5 pt-12 pb-10">
@@ -34,13 +56,7 @@ export default async function JoinPage({
           <div className="mt-5 rounded-3xl bg-white p-3 text-ink"><MilestoneRewards milestones={brand.reward_milestones} /></div>
           <ProgrammeRules stampTerms={brand.stamp_terms} rewardTerms={brand.reward_terms} migrationUntil={brand.migration_until} />
         </>}
-        <JoinForm
-          slug={brand.slug}
-          brandName={brand.name}
-          pdpaText={brand.pdpa_text}
-          refCode={ref ?? null}
-          birthdayEnabled={brand.birthday_reward_enabled}
-        />
+        {form}
       </div>
     </main>
   );

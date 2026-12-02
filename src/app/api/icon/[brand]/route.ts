@@ -4,7 +4,7 @@ import { getBrandBySlug } from "@/lib/brand";
 
 export const dynamic = "force-dynamic";
 
-/** Brand app icon as PNG: brand colour tile with the brand initials (or logo if a PNG logo_url is set later). */
+/** Chengdu Bowl uses its supplied wordmark; other brands retain their initials tile. */
 export async function GET(req: Request, { params }: { params: Promise<{ brand: string }> }) {
   const { brand: slug } = await params;
   const found = slug === "default" ? null : await getBrandBySlug(slug);
@@ -17,6 +17,10 @@ export async function GET(req: Request, { params }: { params: Promise<{ brand: s
     const badge = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 96 96"><circle cx="48" cy="48" r="34" fill="none" stroke="#fff" stroke-width="8" stroke-dasharray="12 8"/></svg>`;
     const out = await sharp(Buffer.from(badge)).png().toBuffer();
     return new NextResponse(new Uint8Array(out), { headers: { "content-type": "image/png", "cache-control": "public, max-age=86400" } });
+  }
+  if (slug === "chengdu-bowl") {
+    const file = maskable ? "icon-maskable-512.png" : size <= 180 ? "icon-180.png" : size <= 192 ? "icon-192.png" : "icon-512.png";
+    return NextResponse.redirect(new URL(`/branding/chengdu-bowl/${file}`, req.url));
   }
   const initials = brand.name.split(" ").filter(Boolean).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
   const radius = maskable ? 0 : Math.round(size * 0.22);

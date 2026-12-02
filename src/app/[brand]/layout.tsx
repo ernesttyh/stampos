@@ -11,9 +11,11 @@ export async function generateMetadata({ params }: { params: Promise<{ brand: st
   return {
     title: `${brand.name} stamp card`,
     description: brand.tagline ?? `Collect stamps at ${brand.name}`,
-    manifest: `/${brand.slug}/manifest.webmanifest`,
+    manifest: `/${brand.slug}/manifest.webmanifest${brand.slug === "chengdu-bowl" ? "?branding=modern-mala" : ""}`,
     appleWebApp: { capable: true, statusBarStyle: "black-translucent", title: brand.name },
-    icons: { apple: `/api/icon/${brand.slug}?size=180` },
+    icons: brand.slug === "chengdu-bowl"
+      ? { apple: "/branding/chengdu-bowl/icon-180.png", icon: "/branding/chengdu-bowl/icon-192.png" }
+      : { apple: `/api/icon/${brand.slug}?size=180` },
   };
 }
 
@@ -23,7 +25,7 @@ export default async function BrandLayout({ children, params }: { children: Reac
   if (!brand) notFound();
   const vars = brandCssVars(brand) as React.CSSProperties;
   return (
-    <div style={vars} className="min-h-screen">
+    <div style={vars} className={`min-h-screen ${slug === "chengdu-bowl" ? "cdb-theme" : ""}`}>
       <meta name="theme-color" content={brand.primary_color} />
       {children}
     </div>
