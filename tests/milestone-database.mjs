@@ -15,7 +15,7 @@ try {
   }
   await db.exec(`insert into brands(slug,name) values('chengdu-bowl','Chengdu Bowl'),('mala-test','Other Brand');
   insert into customers(brand_id,phone,name,stamp_balance,lifetime_stamps) select id,'+6590000001','Existing progress',8,8 from brands where slug='chengdu-bowl';`);
-  await db.exec(readFileSync(root+'supabase/migrations/20261202080031_chengdu_physical_card_milestones.sql','utf8'));
+  await db.exec(readFileSync(root+'supabase/migrations/20261202082434_chengdu_physical_card_milestones.sql','utf8'));
   console.log('All schema migrations loaded into isolated PostgreSQL WASM.');
   await db.exec(readFileSync(root+'tests/milestone-regression.sql','utf8'));
   console.log('PASS: milestone SQL business regression.');
