@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { requireAdmin, adminBrands } from "@/lib/admin-auth";
 import { createBrand } from "./actions";
 import { SignOutButton } from "@/components/admin/SignOutButton";
@@ -6,6 +7,7 @@ import { SignOutButton } from "@/components/admin/SignOutButton";
 export default async function AdminHome() {
   const user = await requireAdmin();
   const brands = await adminBrands(user);
+  if (!user.isPlatformAdmin && brands.length === 1) redirect(`/admin/${brands[0].slug}`);
   return (
     <main className="mx-auto max-w-3xl px-6 py-10">
       <div className="flex items-center justify-between">

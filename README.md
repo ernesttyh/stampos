@@ -72,6 +72,14 @@ Admins use Supabase Auth. Membership roles are `owner`, `manager`, `viewer`:
 
 Provision admin membership through an authorized administrator. Never expose the service-role key to a browser.
 
+Single-brand owners go directly to their brand dashboard after sign-in. Brand switching is shown only to platform administrators and accounts with multiple brand memberships.
+
+### Sign-up outlets and outlet reporting
+
+Choose an outlet under **Admin → Print QR** and print its individual counter QR. The QR prefills the optional outlet on the join form; the general join link also lets the guest choose an outlet. The server checks that a supplied outlet is active and belongs to the brand. The outlet is saved with the new customer record, and later logins preserve it.
+
+**Customers** shows the sign-up outlet and provides an outlet filter. Historical sign-ups remain **Not recorded**; a first recorded stamp outlet is shown separately, without treating it as registration evidence. Customer details show each stamp's outlet. The overview groups registrations, first stamp customers, stamp activity and reward use by outlet. Reward redemption percentages use the same all-reward population in both numerator and denominator.
+
 ## Messaging safeguards
 
 Campaign dispatch is bounded and resumable using durable recipient records. Provider acceptance is displayed as **accepted/sent**, not confirmed delivery. A timed-out or interrupted attempt is conservatively marked uncertain and not blindly resent. Manual reconciliation is required for uncertain attempts; do not reset records just to retry.

@@ -5,7 +5,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { prettyPhone } from "@/lib/phone";
 import { tierFor } from "@/lib/brand";
 import { manualStamp, saveCustomerNote, issueManualReward } from "@/app/admin/actions";
-import type { Customer, Reward, Stamp } from "@/lib/types";
+import type { Customer, CustomerOutletOrigin, Reward, Stamp } from "@/lib/types";
 import { randomUUID } from "node:crypto";
 
 export default async function CustomerDetail({ params }: { params: Promise<{ brand: string; id: string }> }) {
@@ -16,11 +16,16 @@ export default async function CustomerDetail({ params }: { params: Promise<{ bra
   const { data: c } = await db.from("customers").select("*").eq("id", id).eq("brand_id", brand.id).maybeSingle();
   if (!c) notFound();
   const cust = c as Customer;
-  const [{ data: stamps }, { data: rewards }, { data: notes }] = await Promise.all([
-    db.from("stamps").select("*").eq("customer_id", id).order("created_at", { ascending: false }).limit(50),
-    db.from("rewards").select("*").eq("customer_id", id).order("issued_at", { ascending: false }),
+  const [{ data: stamps }, { data: rewards }, { data: notes }, origins, outlets] = await Promise.all([
+    db.from("stamps").select("*").eq("brand_id", brand.id).eq("customer_id", id).order("created_at", { ascending: false }).limit(50),
+    db.from("rewards").select("*").eq("brand_id", brand.id).eq("customer_id", id).order("issued_at", { ascending: false }),
     db.from("notifications").select("trigger, channel, status, sent_at").eq("customer_id", id).order("sent_at", { ascending: false }).limit(20),
+    db.rpc("customer_outlet_origins", { p_brand_id: brand.id, p_customer_ids: [id] }),
+    db.from("outlets").select("id, name").eq("brand_id", brand.id),
   ]);
+  if (origins.error || outlets.error) throw new Error("Could not load outlet history. Please try again.");
+  const origin = (origins.data as CustomerOutletOrigin[] | null)?.[0];
+  const outletNames = new Map((outlets.data ?? []).map(outlet => [outlet.id, outlet.name]));
   const fmt = (s: string | null) => (s ? new Date(s).toLocaleString("en-SG", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "—");
   const tier = tierFor(brand.tiers, cust.lifetime_stamps);
 
@@ -31,6 +36,8 @@ export default async function CustomerDetail({ params }: { params: Promise<{ bra
         <div>
           <h1 className="font-display text-3xl font-extrabold">{cust.name}</h1>
           <p className="text-sm text-ink/60">{prettyPhone(cust.phone)} · {tier.current.name} · joined {fmt(cust.created_at)}{cust.kind === "influencer" ? " · creator" : ""}</p>
+          <p className="mt-2 text-sm text-ink/70">Sign-up outlet: {origin?.signup_outlet_name ?? "Not recorded"}</p>
+          {origin?.first_stamp_outlet_name && <p className="text-xs text-ink/50">First stamped at {origin.first_stamp_outlet_name}</p>}
         </div>
         <div className="text-right">
           <p className="font-display text-3xl font-extrabold">{cust.stamp_balance}<span className="text-base text-ink/40">/{brand.stamps_per_reward}</span></p>
@@ -39,15 +46,15 @@ export default async function CustomerDetail({ params }: { params: Promise<{ bra
       </div>
 
       <div className="mt-6 grid gap-4 lg:grid-cols-3">
-        <div className="adm-card lg:col-span-2">
+        <div className="adm-card min-w-0 overflow-x-auto lg:col-span-2">
           <p className="font-display font-bold">Stamp history</p>
           <table className="adm-table mt-2">
-            <thead><tr><th>When</th><th>Qty</th><th>Source</th><th>Note</th></tr></thead>
+            <thead><tr><th>When</th><th>Qty</th><th>Outlet</th><th>Source</th><th>Note</th></tr></thead>
             <tbody>
               {((stamps ?? []) as Stamp[]).map((s) => (
-                <tr key={s.id}><td>{fmt(s.created_at)}</td><td>+{s.qty}{s.multiplier > 1 ? ` (${s.multiplier}×)` : ""}</td><td>{s.source}</td><td className="text-ink/60">{s.note ?? ""}</td></tr>
+                <tr key={s.id}><td>{fmt(s.created_at)}</td><td>+{s.qty}{s.multiplier > 1 ? ` (${s.multiplier}×)` : ""}</td><td>{s.outlet_id ? outletNames.get(s.outlet_id) ?? "Not recorded" : "Not recorded"}</td><td>{s.source}</td><td className="text-ink/60">{s.note ?? ""}</td></tr>
               ))}
-              {(stamps ?? []).length === 0 && <tr><td colSpan={4} className="py-4 text-ink/50">No stamps yet.</td></tr>}
+              {(stamps ?? []).length === 0 && <tr><td colSpan={5} className="py-4 text-ink/50">No stamps yet.</td></tr>}
             </tbody>
           </table>
           <p className="mt-6 font-display font-bold">Rewards</p>

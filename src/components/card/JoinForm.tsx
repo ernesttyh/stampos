@@ -6,13 +6,14 @@ import { SingaporePhoneInput } from "./SingaporePhoneInput";
 import { BirthdayInput } from "./BirthdayInput";
 
 export function JoinForm({
-  slug, brandName, pdpaText, refCode, birthdayEnabled,
-}: { slug: string; brandName: string; pdpaText: string | null; refCode: string | null; birthdayEnabled: boolean }) {
+  slug, brandName, pdpaText, refCode, birthdayEnabled, outlets = [], initialOutletId = "",
+}: { slug: string; brandName: string; pdpaText: string | null; refCode: string | null; birthdayEnabled: boolean; outlets?: { id: string; name: string }[]; initialOutletId?: string }) {
   const router = useRouter();
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [birthday, setBirthday] = useState("");
   const [consent, setConsent] = useState(false);
+  const [signupOutletId, setSignupOutletId] = useState(initialOutletId);
   const [verifiedPhone, setVerifiedPhone] = useState("");
   const verified = verifiedPhone === `+65${phone}`;
   const currentPhone = useRef(phone);
@@ -36,7 +37,7 @@ export function JoinForm({
       res = await fetch("/api/card/signup", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ slug, name, phone: `+65${phone}`, birthday: birthday || null, marketingConsent: consent, ref: refCode }),
+        body: JSON.stringify({ slug, name, phone: `+65${phone}`, birthday: birthday || null, marketingConsent: consent, ref: refCode, signupOutletId: signupOutletId || null }),
       });
       json = await res.json().catch(() => ({}));
     } catch {
@@ -55,6 +56,13 @@ export function JoinForm({
     <form onSubmit={submit} className="mt-8 rounded-3xl card-paper text-ink p-5 shadow-xl shadow-black/20">
       <label className="label" htmlFor="name">Your name</label>
       <input id="name" className="input" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" required placeholder="What should we call you?" />
+      {outlets.length > 0 && <>
+        <label className="label mt-4" htmlFor="signup-outlet">Joining at <span className="font-normal text-ink/50">(optional)</span></label>
+        <select id="signup-outlet" className="input" value={signupOutletId} onChange={(e) => setSignupOutletId(e.target.value)}>
+          <option value="">Online / no outlet</option>
+          {outlets.map(outlet => <option key={outlet.id} value={outlet.id}>{outlet.name}</option>)}
+        </select>
+      </>}
       <label className="label mt-4" htmlFor="phone">Mobile number</label>
       <SingaporePhoneInput value={phone} onChange={(value) => { setPhone(value); setVerifiedPhone(""); }} />
       <p id="phone-help" className="mt-2 text-xs text-ink/60">Singapore mobile number — enter the 8 digits after +65.</p>

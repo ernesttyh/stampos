@@ -8,11 +8,12 @@ function authHarness(role = "viewer", platform = false) {
   const source = readFileSync(new URL("../src/lib/admin-auth.ts", import.meta.url), "utf8");
   const js = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText;
   let failed = false;
+  let requestedSlug = "pilot";
   const db = { from(table) {
     const result = () => failed ? { data: null, error: { message: "offline" } } : {
-      data: table === "profiles" ? { is_platform_admin: platform } : table === "brand_members" ? [{ brand_id: "brand-a", role }] : { id: "brand-a", slug: "pilot" }, error: null,
+      data: table === "profiles" ? { is_platform_admin: platform } : table === "brand_members" ? [{ brand_id: "brand-a", role }] : { id: requestedSlug === "other-brand" ? "brand-b" : "brand-a", slug: requestedSlug }, error: null,
     };
-    const q = { select() { return q; }, eq() { return q; }, maybeSingle: async () => result(), then(resolve) { return Promise.resolve(result()).then(resolve); } };
+    const q = { select() { return q; }, eq(column, value) { if (table === "brands" && column === "slug") requestedSlug = value; return q; }, maybeSingle: async () => result(), then(resolve) { return Promise.resolve(result()).then(resolve); } };
     return q;
   } };
   const mocks = {
@@ -46,4 +47,10 @@ test("owner and platform admin can perform owner operations", async () => {
 test("membership/database failure rejects rather than assuming access", async () => {
   const h = authHarness("owner"); h.fail();
   await assert.rejects(h.api.requireBrand("pilot", "write"), /Unable to verify/);
+});
+
+test("a brand owner cannot read, write or manage a different brand", async () => {
+  for (const access of ["read", "write", "owner"]) {
+    await assert.rejects(authHarness("owner").api.requireBrand("other-brand", access), /REDIRECT:\/admin$/);
+  }
 });
