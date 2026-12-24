@@ -4,7 +4,7 @@ import QRCode from "qrcode";
 import sharp from "sharp";
 import { join } from "node:path";
 import { readFile } from "node:fs/promises";
-import { A4_MM, counterPosterContent, mmToPoints as mm, POSTER_CREAM, POSTER_INK, type CounterPosterInput } from "./counter-poster";
+import { A4_MM, counterOutletBadge, counterPosterContent, mmToPoints as mm, OUTLET_PIN_PATH, POSTER_CREAM, POSTER_INK, type CounterPosterInput } from "./counter-poster";
 
 export async function createCounterPosterPdf(input: CounterPosterInput): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();
@@ -14,6 +14,7 @@ export async function createCounterPosterPdf(input: CounterPosterInput): Promise
   const width = mm(A4_MM.width), height = mm(A4_MM.height);
   const page = pdf.addPage([width, height]);
   const content = counterPosterContent(input);
+  const badge = counterOutletBadge(content.outlet);
   const color = (hex: string) => rgb(parseInt(hex.slice(1, 3), 16) / 255, parseInt(hex.slice(3, 5), 16) / 255, parseInt(hex.slice(5, 7), 16) / 255);
   const text = (value: string, x: number, baseline: number, size: number, strong = false) => page.drawText(value, { x: mm(x), y: height - mm(baseline), size, font: strong ? bold : regular, color: color(POSTER_INK) });
   const centered = (value: string, baseline: number, size: number, strong = false) => {
@@ -29,10 +30,15 @@ export async function createCounterPosterPdf(input: CounterPosterInput): Promise
   } else text(input.brandName, 15, 35, 30, true);
   const eyebrow = "E-STAMP CARD";
   page.drawText(eyebrow, { x: mm(195) - bold.widthOfTextAtSize(eyebrow, 9), y: height - mm(20), size: 9, font: bold, color: color(POSTER_INK) });
-  rectangle(15, 55, 180, 26, POSTER_CREAM, true);
-  text("OUTLET", 20, 63, 9, true);
-  const outletSize = input.outletName && input.outletName.length > 30 ? 18 : 24;
-  text(content.outlet, 20, 75, outletSize, true);
+  // Two circles and a connecting rectangle create a true rounded capsule in PDF.
+  const centerY = height - mm(badge.top + badge.radius);
+  page.drawCircle({ x: mm(badge.x + badge.radius), y: centerY, size: mm(badge.radius), color: color(POSTER_INK) });
+  page.drawCircle({ x: mm(badge.x + badge.width - badge.radius), y: centerY, size: mm(badge.radius), color: color(POSTER_INK) });
+  rectangle(badge.x + badge.radius, badge.top, badge.width - 2 * badge.radius, badge.height, POSTER_INK);
+  page.drawCircle({ x: mm(badge.iconX), y: height - mm(badge.iconY), size: mm(badge.iconRadius), color: color(POSTER_CREAM) });
+  page.drawSvgPath(OUTLET_PIN_PATH, { x: mm(badge.iconX - 4.32), y: height - mm(badge.iconY - 4.32), scale: mm(0.36), color: color(content.color) });
+  page.drawCircle({ x: mm(badge.iconX), y: height - mm(badge.iconY - 0.72), size: mm(0.972), color: color(POSTER_CREAM) });
+  page.drawText(badge.label, { x: mm(badge.textX), y: height - mm(badge.baseline), size: badge.fontSize, font: bold, color: color(POSTER_CREAM) });
   text("Scan to start", 15, 100, 36, true);
   text("your stamp card", 15, 114, 36, true);
   text(content.description, 15, 124, 11.5);

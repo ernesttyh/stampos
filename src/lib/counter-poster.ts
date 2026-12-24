@@ -6,6 +6,21 @@ export const mmToPoints = (mm: number) => mm * 72 / 25.4;
 export const POSTER_INK = "#161615";
 export const POSTER_CREAM = "#F7F2E7";
 
+/** Shared dimensions for the outlet's compact location badge in screen and print. */
+export function counterOutletBadge(outlet: string) {
+  const label = outlet.toUpperCase();
+  return {
+    label,
+    x: 15, top: 58.5, height: 22, radius: 11,
+    width: Math.min(180, Math.max(80, 35 + label.length * 3.8)),
+    fontSize: label.length > 30 ? 14 : 18,
+    textX: 38, baseline: 72,
+    iconX: 26, iconY: 69.5, iconRadius: 6.5,
+  };
+}
+
+export const OUTLET_PIN_PATH = "M12 2a8 8 0 0 0-8 8c0 6 8 12 8 12s8-6 8-12a8 8 0 0 0-8-8Z";
+
 export type CounterPosterInput = {
   brandName: string;
   brandSlug?: string;

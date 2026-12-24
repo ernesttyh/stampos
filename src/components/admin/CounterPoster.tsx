@@ -1,8 +1,9 @@
-import { A4_MM, counterPosterContent, mmToPoints as mm, POSTER_CREAM, POSTER_INK, type CounterPosterInput } from "@/lib/counter-poster";
+import { A4_MM, counterOutletBadge, counterPosterContent, mmToPoints as mm, OUTLET_PIN_PATH, POSTER_CREAM, POSTER_INK, type CounterPosterInput } from "@/lib/counter-poster";
 
 /** Fixed A4 coordinates keep the preview readable and native printing on one page. */
 export function CounterPoster({ input, qr }: { input: CounterPosterInput; qr: string | null }) {
   const content = counterPosterContent(input);
+  const badge = counterOutletBadge(content.outlet);
   const width = mm(A4_MM.width), height = mm(A4_MM.height);
   return (
     <svg viewBox={`0 0 ${width} ${height}`} className="block h-full w-full" role="img" aria-labelledby="counter-poster-title" style={{ fontFamily: "Arial, Helvetica, sans-serif" }}>
@@ -13,9 +14,15 @@ export function CounterPoster({ input, qr }: { input: CounterPosterInput; qr: st
         : <text x={mm(15)} y={mm(35)} fontSize={30} fontWeight={800} fill={POSTER_CREAM}>{input.brandName}</text>}
       <text x={mm(195)} y={mm(20)} textAnchor="end" fontSize={9} fontWeight={700} fill={POSTER_INK}>E-STAMP CARD</text>
 
-      <rect x={mm(15)} y={mm(55)} width={mm(180)} height={mm(26)} fill={POSTER_CREAM} stroke={POSTER_INK} strokeWidth={1.5} />
-      <text x={mm(20)} y={mm(63)} fontSize={9} fontWeight={700} letterSpacing={1.2} fill={POSTER_INK}>OUTLET</text>
-      <text x={mm(20)} y={mm(75)} fontSize={input.outletName && input.outletName.length > 30 ? 18 : 24} fontWeight={800} fill={POSTER_INK}>{content.outlet}</text>
+      <g aria-label={`Location: ${content.outlet}`}>
+        <rect x={mm(badge.x)} y={mm(badge.top)} width={mm(badge.width)} height={mm(badge.height)} rx={mm(badge.radius)} fill={POSTER_INK} />
+        <circle cx={mm(badge.iconX)} cy={mm(badge.iconY)} r={mm(badge.iconRadius)} fill={POSTER_CREAM} />
+        <g transform={`translate(${mm(badge.iconX - 4.32)} ${mm(badge.iconY - 4.32)}) scale(${mm(0.36)})`} aria-hidden="true">
+          <path d={OUTLET_PIN_PATH} fill={content.color} />
+          <circle cx={12} cy={10} r={2.7} fill={POSTER_CREAM} />
+        </g>
+        <text x={mm(badge.textX)} y={mm(badge.baseline)} fontSize={badge.fontSize} fontWeight={800} fill={POSTER_CREAM}>{badge.label}</text>
+      </g>
 
       <text x={mm(15)} y={mm(100)} fontSize={36} fontWeight={800} fill={POSTER_INK}>Scan to start</text>
       <text x={mm(15)} y={mm(114)} fontSize={36} fontWeight={800} fill={POSTER_INK}>your stamp card</text>
