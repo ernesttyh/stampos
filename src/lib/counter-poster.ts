@@ -6,16 +6,35 @@ export const mmToPoints = (mm: number) => mm * 72 / 25.4;
 export const POSTER_INK = "#161615";
 export const POSTER_CREAM = "#F7F2E7";
 
+/** A4 layout in millimetres; shared by the SVG preview and PDF renderer. */
+export const COUNTER_LAYOUT = {
+  margin: 16,
+  logo: { x: 16, top: 14, width: 64, height: 32.93 },
+  eyebrow: { right: 194, baseline: 20, size: 8.5 },
+  headline: { baselines: [88, 101], size: 34 },
+  description: { baseline: 112, size: 10.5 },
+  rewards: {
+    top: 120, width: 86, height: 22, columnGap: 6, rowGap: 5, radius: 3,
+    numberX: 11, numberBaseline: 12, numberSize: 23,
+    stampsBaseline: 17, stampsSize: 6.5,
+    textX: 25, titleBaseline: 9, titleSize: 11,
+    descriptionBaseline: 15, descriptionSize: 8,
+  },
+  qr: { x: 70, top: 177, size: 70, inset: 4, radius: 4 },
+  noApp: { baseline: 255, size: 10.5 },
+  footer: { dividerY: 263, phaseBaseline: 270, phaseSize: 8.6, transferBaseline: 276, transferSize: 8.4, termsBaseline: 282, termsSize: 7.3 },
+};
+
 /** Shared dimensions for the outlet's compact location badge in screen and print. */
 export function counterOutletBadge(outlet: string) {
   const label = outlet.toUpperCase();
   return {
     label,
-    x: 15, top: 58.5, height: 22, radius: 11,
-    width: Math.min(180, Math.max(80, 35 + label.length * 3.8)),
-    fontSize: label.length > 30 ? 14 : 18,
-    textX: 38, baseline: 72,
-    iconX: 26, iconY: 69.5, iconRadius: 6.5,
+    x: 16, top: 54, height: 16, radius: 8,
+    width: Math.min(178, Math.max(68, 30 + label.length * 3)),
+    fontSize: label.length > 30 ? 11.5 : 14.5,
+    textX: 33, baseline: 64,
+    iconX: 24, iconY: 62, iconRadius: 4.75, iconScale: 0.25,
   };
 }
 
