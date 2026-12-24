@@ -6,7 +6,7 @@ export function CounterPoster({ input, qr }: { input: CounterPosterInput; qr: st
   const width = mm(A4_MM.width), height = mm(A4_MM.height);
   return (
     <svg viewBox={`0 0 ${width} ${height}`} className="block h-full w-full" role="img" aria-labelledby="counter-poster-title" style={{ fontFamily: "Arial, Helvetica, sans-serif" }}>
-      <title id="counter-poster-title">{input.brandName} e-stamp card - {content.outlet}</title>
+      <title id="counter-poster-title">{`${input.brandName} e-stamp card - ${content.outlet}`}</title>
       <rect width={width} height={height} fill={content.color} />
       {input.brandSlug === "chengdu-bowl"
         ? <image href="/branding/chengdu-bowl/logo-cream.svg" x={mm(15)} y={mm(10)} width={mm(76)} height={mm(39.1)} />
