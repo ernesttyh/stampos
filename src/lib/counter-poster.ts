@@ -14,7 +14,7 @@ export const COUNTER_LAYOUT = {
   headline: { baselines: [88, 101], size: 34 },
   description: { baseline: 112, size: 10.5 },
   rewards: {
-    top: 120, width: 86, height: 22, columnGap: 6, rowGap: 5, radius: 3,
+    top: 120, width: 86, height: 21, columnGap: 6, rowGap: 5, radius: 3,
     numberX: 11, numberBaseline: 12, numberSize: 23,
     stampsBaseline: 17, stampsSize: 6.5,
     textX: 25, titleBaseline: 9, titleSize: 11,
