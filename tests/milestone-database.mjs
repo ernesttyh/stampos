@@ -16,9 +16,14 @@ try {
   await db.exec(`insert into brands(slug,name) values('chengdu-bowl','Chengdu Bowl'),('mala-test','Other Brand');
   insert into customers(brand_id,phone,name,stamp_balance,lifetime_stamps) select id,'+6590000001','Existing progress',8,8 from brands where slug='chengdu-bowl';`);
   await db.exec(readFileSync(root+'supabase/migrations/20261202082434_chengdu_physical_card_milestones.sql','utf8'));
+  const outletMigration=readFileSync(root+'supabase/migrations/20261224073652_customer_signup_outlet_reporting.sql','utf8');
+  await db.exec(outletMigration);
+  await db.exec(outletMigration);
   console.log('All schema migrations loaded into isolated PostgreSQL WASM.');
   await db.exec(readFileSync(root+'tests/milestone-regression.sql','utf8'));
   console.log('PASS: milestone SQL business regression.');
+  await db.exec(readFileSync(root+'tests/outlet-reporting-regression.sql','utf8'));
+  console.log('PASS: outlet attribution, tenant isolation and reporting SQL regression.');
   await db.exec("update brands set slug='chengdu-milestone-fixture' where slug='chengdu-bowl'");
   for (const name of ['database_regression.sql','auth_database_regression.sql','messaging-regression.sql']) {
    await db.exec(readFileSync(root+'tests/'+name,'utf8').split('\n').filter(line=>!line.startsWith('\\')).join('\n'));

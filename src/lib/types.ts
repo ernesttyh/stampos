@@ -53,6 +53,7 @@ export type Staff = {
 export type Customer = {
   id: string;
   brand_id: string;
+  signup_outlet_id: string | null;
   phone: string;
   name: string;
   email: string | null;
@@ -182,11 +183,28 @@ export type BrandStats = {
   rewards_open: number;
   push_opt_in: number;
   telegram_linked: number;
+  reachable: number;
   installed: number;
   influencers: number;
   near_reward: number;
   lapsed_14: number;
   daily: { day: string; stamps: number; signups: number }[];
+};
+
+export type CustomerOutletOrigin = {
+  customer_id: string;
+  signup_outlet_name: string | null;
+  first_stamp_outlet_name: string | null;
+};
+
+export type OutletStats = {
+  outlet_id: string | null;
+  outlet_name: string;
+  active: boolean;
+  signups: number;
+  first_stamp_members: number;
+  stamps_30d: number;
+  rewards_redeemed_30d: number;
 };
 
 /** What the customer card page needs, in one payload. */

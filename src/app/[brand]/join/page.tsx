@@ -4,6 +4,7 @@ import { getCustomerSession } from "@/lib/session";
 import { JoinForm } from "@/components/card/JoinForm";
 import { MilestoneRewards, ProgrammeRules } from "@/components/card/ProgrammeRules";
 import { BrandWordmark } from "@/components/BrandWordmark";
+import { supabaseAdmin } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
 
@@ -12,15 +13,18 @@ export default async function JoinPage({
   searchParams,
 }: {
   params: Promise<{ brand: string }>;
-  searchParams: Promise<{ ref?: string }>;
+  searchParams: Promise<{ ref?: string; outlet?: string }>;
 }) {
   const { brand: slug } = await params;
-  const { ref } = await searchParams;
+  const { ref, outlet } = await searchParams;
   const brand = await getBrandBySlug(slug);
   if (!brand) notFound();
   const session = await getCustomerSession();
   if (session && session.brandSlug === slug) redirect(`/${slug}`);
-  const form = <JoinForm slug={brand.slug} brandName={brand.name} pdpaText={brand.pdpa_text} refCode={ref ?? null} birthdayEnabled={brand.birthday_reward_enabled} />;
+  const { data: outlets, error: outletError } = await supabaseAdmin().from("outlets").select("id, name").eq("brand_id", brand.id).eq("active", true).order("name");
+  if (outletError) throw new Error("Could not load outlets. Please try again.");
+  const initialOutletId = outlets?.find(o => o.id === outlet)?.id ?? "";
+  const form = <JoinForm slug={brand.slug} brandName={brand.name} pdpaText={brand.pdpa_text} refCode={ref ?? null} birthdayEnabled={brand.birthday_reward_enabled} outlets={outlets ?? []} initialOutletId={initialOutletId} />;
   if (slug === "chengdu-bowl") return (
     <main className="cdb-customer cdb-join min-h-screen pb-10">
       <header className="cdb-join-hero mx-auto max-w-md">

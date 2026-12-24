@@ -11,6 +11,7 @@ export type SignupInput = {
   birthday?: string | null;
   marketingConsent: boolean;
   ref?: string | null;
+  signupOutletId?: string | null;
 };
 
 /**
@@ -32,6 +33,16 @@ export async function signupOrLogin(brand: Brand, input: SignupInput): Promise<{
     return { customer: ex, created: false };
   }
 
+  const signupOutletId = input.signupOutletId || null;
+  if (signupOutletId) {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(signupOutletId)) {
+      return { customer: null as unknown as Customer, created: false, error: "Please select a valid outlet" };
+    }
+    const { data: outlet, error: outletError } = await db.from("outlets").select("id")
+      .eq("brand_id", brand.id).eq("id", signupOutletId).eq("active", true).maybeSingle();
+    if (outletError || !outlet) return { customer: null as unknown as Customer, created: false, error: "This outlet is unavailable. Please choose another outlet." };
+  }
+
   let referredBy: string | null = null;
   if (input.ref && brand.referral_enabled) {
     const { data: referrer } = await db.from("customers").select("id").eq("brand_id", brand.id).eq("referral_code", input.ref.toUpperCase()).maybeSingle();
@@ -42,6 +53,7 @@ export async function signupOrLogin(brand: Brand, input: SignupInput): Promise<{
     .from("customers")
     .insert({
       brand_id: brand.id,
+      signup_outlet_id: signupOutletId,
       phone,
       name,
       birthday: input.birthday || null,
@@ -52,7 +64,7 @@ export async function signupOrLogin(brand: Brand, input: SignupInput): Promise<{
     .select("*")
     .single();
   if (error || !data) return { customer: null as unknown as Customer, created: false, error: error?.message || "Could not create card" };
-  await db.from("events").insert({ brand_id: brand.id, customer_id: data.id, type: "signup", meta: { ref: referredBy } });
+  await db.from("events").insert({ brand_id: brand.id, customer_id: data.id, type: "signup", meta: { ref: referredBy, outlet_id: signupOutletId } });
   return { customer: data as Customer, created: true };
 }
 
