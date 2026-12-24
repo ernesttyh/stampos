@@ -13,7 +13,6 @@ export default async function Print({ params }: { params: Promise<{ brand: strin
       brandName={brand.name}
       brandSlug={brand.slug}
       color={brand.primary_color}
-      accent={brand.accent_color}
       joinUrl={appUrl(`/${slug}/join`)}
       outlets={outlets ?? []}
       stampsPerReward={brand.stamps_per_reward}
