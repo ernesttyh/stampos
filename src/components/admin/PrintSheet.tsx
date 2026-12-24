@@ -1,57 +1,81 @@
 "use client";
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
-import type { StampMilestone } from "@/lib/types";
-import { phaseOutDate } from "@/lib/programme";
-import { BrandWordmark } from "@/components/BrandWordmark";
+import { CounterPoster } from "./CounterPoster";
+import type { CounterPosterInput } from "@/lib/counter-poster";
 
-/** A5-ish table tent / counter card with the join QR. Print from the browser. */
-export function PrintSheet({ brandName, brandSlug, color, accent, joinUrl, outlets = [], stampsPerReward, rewardName, stampLabel, milestones, migrationUntil }: {
-  brandName: string; brandSlug?: string; color: string; accent: string; joinUrl: string; outlets?: { id: string; name: string }[]; stampsPerReward: number; rewardName: string; stampLabel: string; milestones?: StampMilestone[]; migrationUntil?: string | null;
-}) {
+export function PrintSheet({ outlets = [], ...input }: CounterPosterInput & { brandSlug: string; outlets?: { id: string; name: string }[] }) {
   const [qrResult, setQr] = useState<{ url: string; image: string } | null>(null);
   const [outletId, setOutletId] = useState("");
-  const joinLink = new URL(joinUrl);
+  const [downloading, setDownloading] = useState(false);
+  const [error, setError] = useState("");
+  const joinLink = new URL(input.joinUrl);
   if (outletId) joinLink.searchParams.set("outlet", outletId);
   const trackedJoinUrl = joinLink.toString();
   const qr = qrResult?.url === trackedJoinUrl ? qrResult.image : null;
   const outletName = outlets.find(outlet => outlet.id === outletId)?.name;
   useEffect(() => {
     let current = true;
-    QRCode.toDataURL(trackedJoinUrl, { width: 800, margin: 4, color: { dark: "#1F1A17", light: "#FFFFFF" } }).then(image => { if (current) setQr({ url: trackedJoinUrl, image }); });
+    QRCode.toDataURL(trackedJoinUrl, { width: 1200, margin: 4, color: { dark: "#161615", light: "#FFFFFF" } }).then(image => { if (current) setQr({ url: trackedJoinUrl, image }); });
     return () => { current = false; };
   }, [trackedJoinUrl]);
+
+  async function downloadPdf() {
+    setDownloading(true);
+    setError("");
+    try {
+      const query = outletId ? `?outlet=${encodeURIComponent(outletId)}` : "";
+      const response = await fetch(`/admin/${input.brandSlug}/print/pdf${query}`, { cache: "no-store" });
+      if (!response.ok) throw new Error("Could not generate the PDF. Please try again.");
+      if (!response.headers.get("content-type")?.includes("application/pdf")) throw new Error("Please sign in again before downloading the PDF.");
+      const url = URL.createObjectURL(await response.blob());
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = response.headers.get("content-disposition")?.match(/filename="([^"]+)"/)?.[1] || `${input.brandSlug}-a4.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not generate the PDF. Please try again.");
+    } finally {
+      setDownloading(false);
+    }
+  }
+
   return (
-    <div>
+    <div className="counter-print-root">
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
         <div>
           <h1 className="font-display text-3xl font-extrabold">Counter QR</h1>
-          <p className="text-sm text-ink/60">Choose the outlet before printing its counter QR.</p>
+          <p className="text-sm text-ink/60">Choose the outlet, then download or print its A4 poster.</p>
         </div>
-        <button className="adm-btn-brand" disabled={!qr} onClick={() => window.print()}>Print</button>
+        <div className="flex flex-wrap gap-2">
+          <button className="adm-btn-brand" disabled={downloading} onClick={downloadPdf}>{downloading ? "Preparing PDF…" : "Download A4 PDF"}</button>
+          <button className="adm-btn" disabled={!qr || downloading} onClick={() => window.print()}>Print A4</button>
+        </div>
       </div>
-      <div className="mt-4 print:hidden">
-        <label htmlFor="print-outlet" className="label">Outlet</label>
-        <select id="print-outlet" className="adm-input max-w-sm" value={outletId} onChange={event => setOutletId(event.target.value)}>
+      <div className="mt-5 rounded-2xl border border-ink/10 bg-white p-4 print:hidden">
+        <label htmlFor="print-outlet" className="label font-bold">Outlet to print</label>
+        <select id="print-outlet" className="adm-input max-w-md" value={outletId} disabled={downloading} onChange={event => { setOutletId(event.target.value); setError(""); }}>
           <option value="">General sign-up link</option>
           {outlets.map(outlet => <option key={outlet.id} value={outlet.id}>{outlet.name}</option>)}
         </select>
-        <a className="mt-2 block break-all text-xs underline text-ink/60" href={trackedJoinUrl} target="_blank" rel="noreferrer">{trackedJoinUrl}</a>
+        <a className="mt-3 block text-sm underline text-ink/60" href={trackedJoinUrl} target="_blank" rel="noreferrer">Preview this sign-up page ↗</a>
       </div>
-      <div className="mx-auto mt-6 w-full max-w-[148mm] rounded-3xl p-6 text-white sm:p-8 print:mt-0 print:w-[148mm] print:rounded-none" style={{ background: color, color: brandSlug === "chengdu-bowl" ? "#161615" : undefined, minHeight: "200mm" }}>
-        {brandSlug === "chengdu-bowl" ? <BrandWordmark tone="cream" className="mb-5 w-52" /> : <p className="font-display text-sm font-semibold uppercase tracking-wide opacity-80">{brandName}</p>}
-        {outletName && <p className="font-display font-bold">{outletName}</p>}
-        <p className="mt-2 font-display text-[40px] font-extrabold leading-[1.05]">Scan to start<br />your stamp card</p>
-        <p className="mt-3 text-lg opacity-90">{milestones?.length ? "1 stamp per Rice Bowl or Noodle Bowl purchased." : `1 stamp per ${stampLabel}. ${stampsPerReward} stamps = ${rewardName.toLowerCase()}.`}</p>
-        {!!milestones?.length && <ul className="mt-3 space-y-1 text-sm">{milestones.map(m => <li key={m.stamps}>{m.stamps} stamps: {m.title}</li>)}</ul>}
-        <div className="mt-6 rounded-3xl bg-white p-4">
-          {qr && <img src={qr} alt="Join QR" className="w-full" />}
-        </div>
-        <p className="mt-4 text-center font-display text-lg font-bold" style={{ color: brandSlug === "chengdu-bowl" ? "#161615" : accent }}>No app needed · takes 20 seconds</p>
-        {!!milestones?.length && migrationUntil && <p className="mt-3 text-center text-sm">Physical stamp cards will be fully phased out by {phaseOutDate(migrationUntil)}.</p>}
-        <p className="mt-2 text-center text-sm opacity-80">Already have a paper card? Show it when you sign up and we&apos;ll move your stamps over.</p>
+      {error && <p role="alert" className="mt-3 text-sm text-red-700 print:hidden">{error}</p>}
+      <p className="mt-5 text-center text-xs text-ink/60 print:hidden">A4 portrait · 210 × 297 mm · one page</p>
+      <div id="counter-poster" className="mx-auto mt-3 aspect-[210/297] w-full max-w-[210mm] overflow-hidden rounded-3xl">
+        <CounterPoster input={{ ...input, joinUrl: trackedJoinUrl, outletName }} qr={qr} />
       </div>
-      <style>{`@media print { body { background: white; } aside, nav, header { display: none !important; } }`}</style>
+      <style>{`
+        @page { size: A4 portrait; margin: 0; }
+        @media print {
+          html, body { width: 210mm; margin: 0 !important; padding: 0 !important; min-height: 0 !important; }
+          .counter-print-root { margin: 0 !important; padding: 0 !important; }
+          #counter-poster { width: 210mm !important; height: 297mm !important; max-width: none !important; margin: 0 !important; border-radius: 0 !important; aspect-ratio: auto !important; break-inside: avoid; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+        }
+      `}</style>
     </div>
   );
 }

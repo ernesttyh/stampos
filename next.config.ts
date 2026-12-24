@@ -2,6 +2,9 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  outputFileTracingIncludes: {
+    "/admin/*/print/pdf": ["./public/branding/chengdu-bowl/logo-cream.svg"],
+  },
   async headers() {
     return [
       {
