@@ -17,7 +17,7 @@ export type SignupInput = {
 /**
  * Claim or open a card only after server-verified phone ownership. Existing profiles and consent are preserved.
  */
-export async function signupOrLogin(brand: Brand, input: SignupInput): Promise<{ customer: Customer; created: boolean; error?: string }> {
+export async function signupOrLogin(brand: Brand, input: SignupInput, { requireSignupOutlet = false }: { requireSignupOutlet?: boolean } = {}): Promise<{ customer: Customer; created: boolean; error?: string }> {
   const db = supabaseAdmin();
   const phone = normalisePhone(input.phone);
   const name = (input.name || "").trim().slice(0, 60);
@@ -34,6 +34,9 @@ export async function signupOrLogin(brand: Brand, input: SignupInput): Promise<{
   }
 
   const signupOutletId = input.signupOutletId || null;
+  if (requireSignupOutlet && !signupOutletId) {
+    return { customer: null as unknown as Customer, created: false, error: "Please select the outlet you are joining at." };
+  }
   if (signupOutletId) {
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(signupOutletId)) {
       return { customer: null as unknown as Customer, created: false, error: "Please select a valid outlet" };

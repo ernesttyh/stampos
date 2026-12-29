@@ -21,7 +21,7 @@ export async function POST(req: Request) {
     marketingConsent: body.marketingConsent === true,
     ref: body.ref ? String(body.ref) : null,
     signupOutletId: body.signupOutletId ? String(body.signupOutletId) : null,
-  });
+  }, { requireSignupOutlet: brand.slug === "chengdu-bowl" });
   if (r.error) return NextResponse.json({ error: r.error }, { status: 400 });
   await setCustomerSession({ customerId: r.customer.id, brandId: brand.id, brandSlug: brand.slug });
   await clearPhoneProof();
